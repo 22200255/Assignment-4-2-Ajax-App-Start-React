@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📚 나만의 단어장 (AJAX + Modal)</title>
+   
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" xintegrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <style>
+       
+        @media (max-width: 768px) {
+            .table-responsive-stack thead {
+                display: none;
+            }
+            .table-responsive-stack tr {
+                display: block;
+                margin-bottom: 1rem;
+                border: 1px solid #ddd;
+                border-radius: .5rem;
+                padding: .5rem;
+            }
+            .table-responsive-stack td {
+                display: block;
+                text-align: right;
+                border-bottom: 1px solid #eee;
+            }
+            .table-responsive-stack td::before {
+                content: attr(data-label);
+                float: left;
+                font-weight: bold;
+                text-transform: uppercase;
+            }
+            .table-responsive-stack td:last-child {
+                border-bottom: 0;
+            }
+            .table-responsive-stack td.actions {
+                text-align: center; /* 버튼은 중앙 정렬 */
+            }
+            .table-responsive-stack td.actions::before {
+                display: none; /* actions 셀은 data-label 숨김 */
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container my-5">
+        <h1 class="text-center mb-4">📚 나만의 단어장 (AJAX + Modal)</h1>
+        
+       
+        <div class="d-flex justify-content-end mb-3">
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addWordModal">
+                [+ 새 단어 추가]
+            </button>
+        </div>
+        
+       
+        <table class="table table-hover table-responsive-stack">
+            <thead class="table-light">
+                <tr>
+                    <th>단어</th>
+                    <th>의미</th>
+                    <th>암기 상태</th>
+                    <th>등록일</th>
+                    <th class="text-center">관리</th>
+                </tr>
+            </thead>
+            <tbody id="word-list-body">
+              
+                <tr>
+                    <td colspan="5" class="text-center p-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    
+
+    
+    <div class="modal fade" id="addWordModal" tabindex="-1" aria-labelledby="addWordModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addWordModalLabel">새 단어 추가</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- '추가' 폼 -->
+                    <form id="add-form">
+                        <div class="mb-3">
+                            <label for="add-word" class="form-label">단어*</label>
+                            <input type="text" id="add-word" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="add-meaning" class="form-label">의미*</label>
+                            <input type="text" id="add-meaning" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="add-example" class="form-label">예문</label>
+                            <textarea id="add-example" rows="3" class="form-control"></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="add-status" class="form-label">암기 상태*</label>
+                                <select id="add-status" class="form-select" required>
+                                    <option value="">-- 선택하세요 --</option>
+                                    <option value="미암기">미암기</option>
+                                    <option value="암기 중">암기 중</option>
+                                    <option value="암기 완료">암기 완료</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="add-importance" class="form-label">중요도*</label>
+                                <select id="add-importance" class="form-select" required>
+                                    <option value="">-- 선택하세요 --</option>
+                                    <option value="1">★</option>
+                                    <option value="2">★★</option>
+                                    <option value="3">★★★</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="add-reg-date" class="form-label">등록일*</label>
+                            <input type="date" id="add-reg-date" class="form-control" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+                    <button type="button" class="btn btn-primary" id="add-save-btn">저장</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+   
+    <div class="modal fade" id="editWordModal" tabindex="-1" aria-labelledby="editWordModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editWordModalLabel">단어 수정</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+             
+                    <form id="edit-form">
+                       
+                        <input type="hidden" id="edit-id">
+                        
+                        <div class="mb-3">
+                            <label for="edit-word" class="form-label">단어*</label>
+                            <input type="text" id="edit-word" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-meaning" class="form-label">의미*</label>
+                            <input type="text" id="edit-meaning" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-example" class="form-label">예문</label>
+                            <textarea id="edit-example" rows="3" class="form-control"></textarea>
+                        </div>
+                         <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="edit-status" class="form-label">암기 상태*</label>
+                                <select id="edit-status" class="form-select" required>
+                                    <option value="미암기">미암기</option>
+                                    <option value="암기 중">암기 중</option>
+                                    <option value="암기 완료">암기 완료</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="edit-importance" class="form-label">중요도*</label>
+                                <select id="edit-importance" class="form-select" required>
+                                    <option value="1">★</option>
+                                    <option value="2">★★</option>
+                                    <option value="3">★★★</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-reg-date" class="form-label">등록일*</label>
+                            <input type="date" id="edit-reg-date" class="form-control" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+                    <button type="button" class="btn btn-success" id="edit-save-btn">수정</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" xintegrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+
+  
+    <script>
+        const API_URL = 'https://6916d63ca7a34288a27e9151.mockapi.io/word';
+
+        const tbody = document.getElementById('word-list-body');
+        
+     
+        const addModalEl = document.getElementById('addWordModal');
+        const addModal = new bootstrap.Modal(addModalEl);
+        
+        const editModalEl = document.getElementById('editWordModal');
+        const editModal = new bootstrap.Modal(editModalEl);
+
+  
+        const addForm = document.getElementById('add-form');
+        const editForm = document.getElementById('edit-form');
+
+
+      
+        async function fetchWords() {
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) {
+                   
+                    throw new Error(`데이터 로드 실패: ${response.status} ${response.statusText}`);
+                }
+                const data = await response.json();
+                renderWordList(data);
+            } catch (error) {
+                console.error('Fetch Error:', error);
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="text-center text-danger p-5">
+                            <strong>오류 발생:</strong> ${error.message}
+                            <br>(API_URL 변수가 올바른지, 
+                            <br>mockapi.io 서버가 응답하는지 확인하세요)
+                        </td>
+                    </tr>`;
+            }
+        }
+
+       
+        function renderWordList(data) {
+            tbody.innerHTML = ''; // 기존 내용 비우기
+            
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center p-5">등록된 단어가 없습니다.</td></tr>';
+                return;
+            }
+
+            
+            data.sort((a, b) => b.id - a.id);
+
+            data.forEach(word => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td data-label="단어"><strong>${word.word}</strong></td>
+                    <td data-label="의미">${word.meaning}</td>
+                    <td data-label="암기 상태">${word.status}</td>
+                    <td data-label="등록일">${word.reg_date}</td>
+                    <td data-label="관리" class="text-center actions">
+                        <button class="btn btn-warning btn-sm edit-btn" data-id="${word.id}">
+                            수정
+                        </button>
+                        <button class="btn btn-danger btn-sm delete-btn" data-id="${word.id}">
+                            삭제
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        
+        
+        async function handleCreate() {
+            // 1. 폼 데이터 가져오기
+            const newWord = {
+                word: document.getElementById('add-word').value.trim(),
+                meaning: document.getElementById('add-meaning').value.trim(),
+                example: document.getElementById('add-example').value.trim(),
+                status: document.getElementById('add-status').value,
+                importance: document.getElementById('add-importance').value,
+                reg_date: document.getElementById('add-reg-date').value
+            };
+
+            
+            if (!newWord.word || !newWord.meaning || !newWord.status || !newWord.importance || !newWord.reg_date) {
+                alert('별표(*) 표시된 모든 필수 항목을 입력해주세요.');
+                return;
+            }
+
+            
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newWord)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`데이터 추가 실패: ${response.status} ${response.statusText}`);
+                }
+                
+                addModal.hide();    // 모달 닫기
+                addForm.reset();    // 폼 초기화
+                await fetchWords(); // 목록 새로고침
+
+            } catch (error) {
+                console.error('Create Error:', error);
+                alert('단어 추가 중 오류가 발생했습니다.\n' + error.message);
+            }
+        }
+
+       
+        async function handleEditClick(id) {
+            try {
+                
+                const response = await fetch(`${API_URL}/${id}`);
+                if (!response.ok) {
+                    throw new Error(`데이터를 찾을 수 없습니다: ${response.status} ${response.statusText}`);
+                }
+                const data = await response.json();
+
+                
+                document.getElementById('edit-id').value = data.id;
+                document.getElementById('edit-word').value = data.word;
+                document.getElementById('edit-meaning').value = data.meaning;
+                document.getElementById('edit-example').value = data.example || '';
+                document.getElementById('edit-status').value = data.status;
+                document.getElementById('edit-importance').value = data.importance;
+                document.getElementById('edit-reg-date').value = data.reg_date;
+                
+                
+                editModal.show();
+
+            } catch (error) {
+                console.error('Edit Click Error:', error);
+                alert(error.message);
+            }
+        }
+
+       
+        async function handleUpdate() {
+            
+            const id = document.getElementById('edit-id').value;
+            const updatedWord = {
+                word: document.getElementById('edit-word').value.trim(),
+                meaning: document.getElementById('edit-meaning').value.trim(),
+                example: document.getElementById('edit-example').value.trim(),
+                status: document.getElementById('edit-status').value,
+                importance: document.getElementById('edit-importance').value,
+                reg_date: document.getElementById('edit-reg-date').value
+            };
+
+            
+            if (!updatedWord.word || !updatedWord.meaning || !updatedWord.status || !updatedWord.importance || !updatedWord.reg_date) {
+                alert('별표(*) 표시된 모든 필수 항목을 입력해주세요.');
+                return;
+            }
+
+           
+            try {
+                const response = await fetch(`${API_URL}/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updatedWord)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`데이터 수정 실패: ${response.status} ${response.statusText}`);
+                }
+
+                editModal.hide();    
+                await fetchWords(); 
+
+            } catch (error) {
+                console.error('Update Error:', error);
+                alert('단어 수정 중 오류가 발생했습니다.\n' + error.message);
+            }
+        }
+
+        
+        async function handleDelete(id) {
+            if (!confirm('정말로 이 단어를 삭제할까요?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) {
+                    throw new Error(`삭제 실패: ${response.status} ${response.statusText}`);
+                }
+                
+                await fetchWords(); // 목록 새로고침
+
+            } catch (error) {
+                console.error('Delete Error:', error);
+                alert('삭제 중 오류가 발생했습니다.\n' + error.message);
+            }
+        }
+  
+        document.addEventListener('DOMContentLoaded', fetchWords);
+        document.getElementById('add-save-btn').addEventListener('click', handleCreate);
+        document.getElementById('edit-save-btn').addEventListener('click', handleUpdate);
+        tbody.addEventListener('click', function(e) {
+            if (e.target.classList.contains('edit-btn')) {
+                const id = e.target.dataset.id;
+                handleEditClick(id);
+            }
+            if (e.target.classList.contains('delete-btn')) {
+                const id = e.target.dataset.id;
+                handleDelete(id);
+            }
+        });
+
+    </script>
+</body>
+</html>

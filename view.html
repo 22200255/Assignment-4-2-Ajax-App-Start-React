@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>단어 상세 보기</title>
+    <link rel="stylesheet" href="my.css">
+</head>
+<body>
+    <div class="container">
+        <h1> 단어 상세 정보</h1>
+        
+        <div class="view-details" id="word-details">
+            <p>데이터를 불러오는 중...</p>
+        </div>
+
+        <div class="btn-group">
+            <a href="edit.html" class="btn btn-warning" id="edit-link">[수정]</a>
+            <button class="btn btn-danger" onclick="deleteWord()">[삭제]</button>
+            <a href="my_ajax.html" class="btn btn-secondary">[목록]</a>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'https://6916d63ca7a34288a27e9151.mockapi.io/words';
+
+        const params = new URLSearchParams(window.location.search);
+        const wordId = params.get('id');
+        
+        const detailsDiv = document.getElementById('word-details');
+        const editLink = document.getElementById('edit-link');
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!wordId) {
+                detailsDiv.innerHTML = '<p style="color: red;">오류: ID 값이 없습니다.</p>';
+                return;
+            }
+            
+            editLink.href = `edit.html?id=${wordId}`;
+
+            // 1개의 데이터만 요청 (예: /words/1)
+            fetch(`${API_BASE_URL}/${wordId}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`데이터를 찾을 수 없습니다: ${response.status} ${response.statusText}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    let importanceStars = '★'.repeat(parseInt(data.importance) || 0);
+                    
+                    detailsDiv.innerHTML = `
+                        <p><strong>단어</strong> ${data.word}</p>
+                        <p><strong>의미</strong> ${data.meaning}</p>
+                        <p><strong>예문</strong> ${data.example || '(입력 없음)'}</p>
+                        <p><strong>암기 상태</strong> ${data.status}</p>
+                        <p><strong>중요도</strong> <span style="color: #ffc107;">${importanceStars}</span></p>
+                        <p><strong>등록일</strong> ${data.reg_date}</p>
+                    `;
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    detailsDiv.innerHTML = `<p style="color: red;">${error.message}</p>`;
+                });
+        });
+
+        function deleteWord() {
+            if (!wordId) {
+                alert('ID 값이 없어 삭제할 수 없습니다.');
+                return;
+            }
+
+            if (confirm('정말로 이 단어를 삭제할까요?')) {
+      
+                fetch(`${API_BASE_URL}/${wordId}`, {
+                    method: 'DELETE'
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`삭제 실패: ${response.status} ${response.statusText}`);
+                    }
+                    alert('삭제되었습니다.');
+                    window.location.href = 'my_ajax.html'; 
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('삭제 중 오류가 발생했습니다.\n' + error.message);
+                });
+            }
+        }
+    </script>
+</body>
+</html>
